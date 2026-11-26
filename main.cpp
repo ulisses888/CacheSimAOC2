@@ -52,7 +52,7 @@ int main(int argc,char** argv){
     int nsets_dL1, bsize_dL1, assoc_dL1;
     int nsets_L2, bsize_L2, assoc_L2;
 
-    // configuração default: mapeamento direto, bloco de 4 bytes, 64 conjuntos (L1 e L2)
+    // configuração default
     if (argc == 2) { 
         assoc_iL1 = 1; bsize_iL1 = 4; nsets_iL1 = 32;
         assoc_dL1 = 1; bsize_dL1 = 4; nsets_dL1 = 32;
@@ -99,7 +99,7 @@ int main(int argc,char** argv){
         return 1;
     }
 
-    srand(1); // semente fixa: substituição randômica, mas resultados reproduzíveis
+    srand(1);
 
     unsigned int endereco;
     int k = 0;
