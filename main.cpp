@@ -6,7 +6,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <unordered_set>
 //cache_simulator arquivo_de_entrada (utilizando a configuração default)
 //cache_simulator <nsets_iL1>: <bsize_iL1>: <assoc_iL1> <nsets_dL1>: <bsize_dL1>: <assoc_dL1> arquivo_de_entrada
 //cache_simulator <nsets_iL1>: <bsize_iL1>: <assoc_iL1> <nsets_dL1>: <bsize_dL1>: <assoc_dL1> <nsets_L2>:<bsize_L2>:<assoc_L2> arquivo_de_entrada
@@ -25,7 +24,6 @@
         int bits_offset;   // log2(bsize)
         int bits_indice;   // log2(nsets)
         Celula *celulas;   // a tabela de células
-        std::unordered_set<unsigned int> *vistos; // blocos já acessados (para miss compulsório)
         int acessos;
         int hits;
         int misses;
@@ -91,7 +89,7 @@ int main(int argc,char** argv){
 
     cache_init(&L1_dados,        nsets_dL1, bsize_dL1, assoc_dL1);
     cache_init(&L1_instrucoes,   nsets_iL1, bsize_iL1, assoc_iL1);
-    cache_init(&L2,              nsets_L2,  bsize_L2,  assoc_L2);
+    cache_init(&L2,               nsets_L2,  bsize_L2,  assoc_L2);
 
     FILE *arquivo = fopen(arquivo_de_entrada.c_str(), "rb");
     if (arquivo == NULL) {
@@ -136,7 +134,6 @@ void cache_init(Cache *c, int nsets, int bsize, int assoc) {
     c->bits_offset = (int) std::log2(bsize);
     c->bits_indice = (int) std::log2(nsets);
     c->celulas = (Celula *) calloc(nsets * assoc, sizeof(Celula));
-    c->vistos = new std::unordered_set<unsigned int>();
     c->acessos = 0;
     c->hits = 0;
     c->misses = 0;
@@ -146,7 +143,6 @@ void cache_init(Cache *c, int nsets, int bsize, int assoc) {
 
 void cache_free(Cache *c) {
     free(c->celulas);
-    delete c->vistos;
 }
 
 // Retorna 1 se foi hit, 0 se foi miss (e nesse caso o bloco é carregado na cache)
@@ -167,24 +163,16 @@ int cache_acessa(Cache *c, unsigned int endereco) {
         }
     }
 
-    // miss: compulsório se o bloco nunca foi acessado antes, senão capacidade/conflito
+    // miss: sorteia a via que vai receber o bloco (substituição randômica)
     c->misses++;
-    if (c->vistos->insert(bloco).second) {
+    int via = rand() % c->assoc;
+
+    // se a via ainda estava vazia (valido = 0), é miss compulsório (cold start);
+    // se já estava ocupada (valido = 1), o bloco antigo sai: miss de capacidade/conflito
+    if (conjunto[via].valido == 0) {
         c->misses_compulsorios++;
     } else {
         c->misses_conflito_capacidade++;
-    }
-
-    // escolhe a via a substituir: primeiro uma vazia, se não houver, aleatória
-    int via = -1;
-    for (int k = 0; k < c->assoc; k++) {
-        if (!conjunto[k].valido) {
-            via = k;
-            break;
-        }
-    }
-    if (via == -1) {
-        via = rand() % c->assoc;
     }
 
     conjunto[via].valido = 1;
