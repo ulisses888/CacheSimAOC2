@@ -110,7 +110,7 @@ A separação entre misses de capacidade e de conflito (Hill e Smith, 1989) era 
 
 ## Saída
 
-Exemplo com a configuração default e um arquivo de 16 endereços, todos na área de dados:
+Exemplo com a configuração default:
 
 ```
 Total de enderecos lidos: 18000
